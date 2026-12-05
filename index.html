@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quiz Battle</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+:root{--bg:#fff3ea;--card:#fff;--ink:#0d0a0d;--mut:#3d343d;--red:#e60023;--soft:#f0e3d8;--ok:#008a45;--bad:#d0021b;--sun:#ffc46b;--mint:#9be8bd;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#120f12;--card:#1f1a1f;--ink:#ffffff;--mut:#ded4de;--soft:#2c262c;--sun:#4a3520;--mint:#1d3b2b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#120f12;--card:#1f1a1f;--ink:#ffffff;--mut:#ded4de;--soft:#2c262c;--sun:#4a3520;--mint:#1d3b2b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.55 "Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.wrap{max-width:860px;margin:0 auto;padding:18px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.logo{font-weight:800;font-size:24px;letter-spacing:-.5px;cursor:pointer}.logo b{color:var(--red)}
+.card{background:var(--card);border-radius:24px;padding:22px;margin-bottom:16px;border:2px solid var(--ink);box-shadow:0 5px 0 var(--ink)}
+h2{margin:0 0 12px;font-size:26px;font-weight:800;line-height:1.25}h3{margin:14px 0 8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+.role{border-radius:28px;padding:28px;cursor:pointer;border:0;text-align:left;color:#211922;font:inherit}
+.role b{display:block;font-size:28px;font-weight:800}.role span{font-size:16px;font-weight:600}.role{border:2px solid #0d0a0d;box-shadow:0 5px 0 #0d0a0d}.hero{text-align:center;margin-bottom:18px}.hero svg{width:200px;max-width:60%;height:auto}.hero h1{margin:6px 0 4px;font-size:38px;font-weight:900;letter-spacing:-1px}.hero h1 b{color:var(--red)}.hero p{margin:0;font-size:18px;font-weight:600;color:var(--mut)}
+input,select,textarea{width:100%;padding:12px 14px;border-radius:16px;border:2px solid var(--soft);background:var(--bg);color:var(--ink);font:inherit;margin:4px 0 10px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
+label{font-size:13px;color:var(--mut);font-weight:600}
+button.b{background:var(--red);color:#fff;border:2px solid var(--ink);border-radius:999px;padding:12px 24px;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+button.g{background:var(--soft);color:var(--ink)}button.s{padding:6px 12px;font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row>button{flex:none}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tab{padding:9px 16px;border-radius:999px;background:var(--soft);cursor:pointer;font-weight:700;font-size:14px}.tab.on{background:var(--ink);color:var(--bg)}
+.opt{display:block;width:100%;text-align:left;padding:16px 18px;font-size:18px;font-weight:700;border-radius:18px;border:2px solid var(--ink);background:var(--card);color:var(--ink);font:inherit;margin-bottom:10px;cursor:pointer}
+.opt:hover{border-color:var(--red)}.opt.ok{background:var(--mint);border-color:var(--ok)}.opt.no{background:#ffd3d6;border-color:var(--bad);color:#211922}
+.bar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;margin:8px 0 16px}.bar i{display:block;height:100%;background:var(--red);width:100%}
+.big{font-size:56px;font-weight:800;color:var(--red);line-height:1}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--soft);white-space:nowrap}
+.pill{display:inline-block;background:var(--sun);color:#211922;padding:3px 12px;border-radius:99px;font-weight:700;font-size:13px}
+.q{background:var(--bg);border-radius:16px;padding:12px 14px;margin-bottom:8px;font-size:14px}.q .a{color:var(--ok);font-weight:700}
+.mut{color:var(--mut);font-size:15px;font-weight:600}.err{color:var(--bad);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="logo" onclick="go('home')">Quiz<b>Battle</b></div><div id="who" class="mut"></div></header>
+<div id="app"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let db;
+try{db=JSON.parse(localStorage.getItem('quizbattle'))}catch(e){}
+db=db||{tests:[],results:[],teacher:{u:'ustoz',p:'1234'}};
+function save(){try{localStorage.setItem('quizbattle',JSON.stringify(db))}catch(e){}}
+const S={view:'home',tab:'new',draft:{title:'',time:20,qs:[]},txt:'',msg:'',quiz:null,last:null,bt:''};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function go(v){S.view=v;S.msg='';clearInterval(S.tm);render()}
+
+/* ---------- Fayldan savol yaratish ---------- */
+const words=s=>s.match(/[\p{L}\p{N}'’ʻʼ-]+/gu)||[];
+function sentences(t){return t.split(/(?<=[.!?])\s+|\n+/).map(s=>s.trim()).filter(s=>{const w=words(s);return w.length>=6&&s.length<260&&w.some(x=>x.length>=5)})}
+function makeQs(t,n){
+  const ss=shuffle(sentences(t)),pool=[...new Set(words(t).filter(w=>w.length>=4))],out=[];
+  for(const s of ss){
+    if(out.length>=n)break;
+    const w=words(s).filter(x=>x.length>=5);if(!w.length)continue;
+    const ans=w.sort((a,b)=>(/\d/.test(b)-/\d/.test(a))||b.length-a.length)[0];
+    let d=shuffle(pool.filter(x=>x.toLowerCase()!==ans.toLowerCase()&&Math.abs(x.length-ans.length)<=4)).slice(0,3);
+    if(d.length<3)d=shuffle(pool.filter(x=>x.toLowerCase()!==ans.toLowerCase())).slice(0,3);
+    if(d.length<3)continue;
+    const opts=shuffle([ans,...d]);
+    out.push({q:'Boʻsh joyni toʻldiring: '+s.replace(ans,'_____'),opts,a:opts.indexOf(ans),t:S.draft.time});
+  }
+  return out;
+}
+async function readFile(f){
+  if(!f)return;
+  try{
+    S.txt=/\.docx$/i.test(f.name)?(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value:await f.text();
+    S.msg=S.txt.trim()?'':'Fayl boʻsh.';
+  }catch(e){S.txt='';S.msg='Faylni oʻqib boʻlmadi. .docx, .txt, .md, .csv yoki .html yuklang.'}
+  render();
+}
+function gen(){
+  const n=Math.max(1,+$('#cnt').value||5),qs=makeQs(S.txt,n);
+  if(!qs.length){S.msg='Matndan savol tuzib boʻlmadi (matn juda qisqa).';return render()}
+  S.draft.qs.push(...qs);S.msg=qs.length+' ta savol tuzildi. Toʻgʻri javoblar yashil rangda belgilandi.';S.txt='';render();
+}
+
+/* ---------- Qoʻlda savol qoʻshish ---------- */
+function addQ(){
+  const q=$('#mq').value.trim(),o=[0,1,2,3].map(i=>$('#o'+i).value.trim());
+  if(!q||o.some(x=>!x)){S.msg='Savol va 4 ta variantni toʻldiring.';return render()}
+  S.draft.qs.push({q,opts:o,a:+$('#mc').value,t:Math.max(5,+$('#mt').value||S.draft.time)});S.msg='';render();
+}
+function delQ(i){S.draft.qs.splice(i,1);render()}
+function saveTest(){
+  const d=S.draft;
+  if(!d.title.trim()||!d.qs.length){S.msg='Test nomini kiriting va kamida 1 ta savol qoʻshing.';return render()}
+  const code=Math.random().toString(36).slice(2,7).toUpperCase();
+  db.tests.push({id:Date.now(),title:d.title.trim(),code,qs:d.qs});save();
+  S.draft={title:'',time:20,qs:[]};S.tab='tests';S.msg='Test saqlandi. Talabalar kodi: '+code;render();
+}
+function delTest(id){if(confirm('Test oʻchirilsinmi?')){db.tests=db.tests.filter(t=>t.id!==id);save();render()}}
+
+/* ---------- Kirish ---------- */
+function tLogin(){
+  if($('#lu').value===db.teacher.u&&$('#lp').value===db.teacher.p){S.view='teacher';S.msg='';render()}
+  else{S.msg='Login yoki parol notoʻgʻri.';render()}
+}
+function sLogin(){
+  const v=id=>$(id).value.trim(),code=v('#sc').toUpperCase();
+  if(!v('#sn')||!v('#sf')||!v('#sg')||!code){S.msg='Hamma maydonlarni toʻldiring.';return render()}
+  const t=db.tests.find(t=>t.code===code);
+  if(!t){S.msg='Bunday kodli test topilmadi.';return render()}
+  S.quiz={t,stu:{name:v('#sn'),surname:v('#sf'),group:v('#sg')},i:0,ok:0,pts:0,ans:[],lock:false};
+  S.view='quiz';S.msg='';render();
+}
+
+/* ---------- Test jarayoni ---------- */
+function showQ(){
+  const z=S.quiz,q=z.t.qs[z.i];z.lock=false;z.total=q.t;z.start=Date.now();
+  $('#app').innerHTML=`<div class="card"><div class="row"><span class="pill">Savol ${z.i+1}/${z.t.qs.length}</span><span class="pill" id="tl">${q.t}s</span><span class="pill">Ball: ${z.pts}</span></div>
+  <div class="bar"><i id="pb"></i></div><h2>${esc(q.q)}</h2>
+  ${q.opts.map((o,k)=>`<button class="opt" onclick="pick(${k})">${esc(o)}</button>`).join('')}</div>`;
+  clearInterval(S.tm);
+  S.tm=setInterval(()=>{
+    const left=Math.max(0,z.total-(Date.now()-z.start)/1000);
+    $('#pb').style.width=(left/z.total*100)+'%';$('#tl').textContent=Math.ceil(left)+'s';
+    if(left<=0)pick(-1);
+  },100);
+}
+function pick(k){
+  const z=S.quiz;if(z.lock)return;z.lock=true;clearInterval(S.tm);
+  const q=z.t.qs[z.i],left=Math.max(0,z.total-(Date.now()-z.start)/1000),good=k===q.a;
+  if(good){z.ok++;z.pts+=10+Math.round(10*left/z.total)}
+  z.ans.push({q:q.q,mine:k<0?'— (vaqt tugadi)':q.opts[k],right:q.opts[q.a],good});
+  document.querySelectorAll('.opt').forEach((b,i)=>{b.classList.add(i===q.a?'ok':i===k?'no':'x');b.disabled=true});
+  setTimeout(()=>{z.i++;z.i<z.t.qs.length?showQ():finish()},1000);
+}
+function finish(){
+  const z=S.quiz,r={id:Date.now(),tid:z.t.id,title:z.t.title,...z.stu,ok:z.ok,total:z.t.qs.length,pts:z.pts,date:new Date().toLocaleString('uz-UZ')};
+  db.results.push(r);save();S.last={r,ans:z.ans};S.view='result';render();
+}
+
+/* ---------- Reyting ---------- */
+function board(tid){
+  const rs=db.results.filter(r=>r.tid==tid).sort((a,b)=>b.pts-a.pts);
+  if(!rs.length)return '<p class="mut">Hozircha natijalar yoʻq.</p>';
+  return `<div class="tw"><table><tr><th>#</th><th>Ism Familiya</th><th>Guruh</th><th>Toʻgʻri</th><th>Ball</th></tr>${rs.map((r,i)=>`<tr><td>${['🥇','🥈','🥉'][i]||i+1}</td><td>${esc(r.name+' '+r.surname)}</td><td>${esc(r.group)}</td><td>${r.ok}/${r.total}</td><td><b>${r.pts}</b></td></tr>`).join('')}</table></div>`;
+}
+
+/* ---------- Koʻrinishlar ---------- */
+function render(){
+  const A=$('#app'),m=S.msg?`<p class="${/tuzildi|saqlandi/.test(S.msg)?'pill':'err'}">${esc(S.msg)}</p>`:'';
+  $('#who').textContent=S.view==='teacher'?'Oʻqituvchi paneli':'';
+  if(S.view==='home')A.innerHTML=`<div class="hero"><svg viewBox="0 0 200 190" xmlns="http://www.w3.org/2000/svg"><circle cx="100" cy="95" r="88" fill="#ffc46b" stroke="#0d0a0d" stroke-width="4"/><path d="M60 40h80v38c0 24-18 40-40 40s-40-16-40-40z" fill="#e60023" stroke="#0d0a0d" stroke-width="4"/><path d="M60 52H38c0 22 10 34 26 38M140 52h22c0 22-10 34-26 38" fill="none" stroke="#0d0a0d" stroke-width="4"/><rect x="88" y="118" width="24" height="22" fill="#ffffff" stroke="#0d0a0d" stroke-width="4"/><rect x="66" y="140" width="68" height="16" rx="5" fill="#9be8bd" stroke="#0d0a0d" stroke-width="4"/><path d="M100 52l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="#ffffff" stroke="#0d0a0d" stroke-width="3" stroke-linejoin="round"/></svg><h1>Quiz<b>Battle</b></h1><p>Onlayn bilimlar bellashuvi</p></div><div class="grid">
+    <button class="role" style="background:var(--sun)" onclick="go('student')"><b>🎓 Talaba</b><span>Ism, familiya, guruh va kod bilan kirish</span></button>
+    <button class="role" style="background:var(--mint)" onclick="go('tlogin')"><b>👩‍🏫 Oʻqituvchi</b><span>Login va parol bilan kirish</span></button></div>`;
+  else if(S.view==='student')A.innerHTML=`<div class="card"><h2>Talaba kirishi</h2>${m}
+    <label>Ism</label><input id="sn"><label>Familiya</label><input id="sf"><label>Guruh</label><input id="sg">
+    <label>Test kodi</label><input id="sc" maxlength="8" style="text-transform:uppercase">
+    <div class="row"><button class="b" onclick="sLogin()">Boshlash</button><button class="b g" onclick="go('home')">Orqaga</button></div></div>`;
+  else if(S.view==='tlogin')A.innerHTML=`<div class="card"><h2>Oʻqituvchi kirishi</h2>${m}
+    <label>Login</label><input id="lu"><label>Parol</label><input id="lp" type="password">
+    <div class="row"><button class="b" onclick="tLogin()">Kirish</button><button class="b g" onclick="go('home')">Orqaga</button></div>
+    <p class="mut">Boshlangʻich login: ustoz, parol: 1234 (panelda oʻzgartirish mumkin).</p></div>`;
+  else if(S.view==='quiz')showQ();
+  else if(S.view==='result'){
+    const {r,ans}=S.last;
+    A.innerHTML=`<div class="card" style="text-align:center"><h2>Natija, ${esc(r.name)}!</h2><div class="big">${r.pts}</div><p>ball • ${r.ok}/${r.total} toʻgʻri javob</p></div>
+    <div class="card"><h2>Javoblar tahlili</h2>${ans.map((a,i)=>`<div class="q">${i+1}. ${esc(a.q)}<br>${a.good?'✅':'❌'} Sizniki: ${esc(a.mine)}${a.good?'':`<br><span class="a">Toʻgʻri: ${esc(a.right)}</span>`}</div>`).join('')}</div>
+    <div class="card"><h2>🏆 Reyting — ${esc(r.title)}</h2>${board(r.tid)}<br><button class="b" onclick="go('home')">Bosh sahifa</button></div>`;
+  }
+  else if(S.view==='teacher'){
+    const tabs=[['new','➕ Yangi test'],['tests','📚 Testlar'],['rank','🏆 Reyting'],['hist','🕘 Tarix'],['set','⚙️ Sozlama']];
+    let c='';
+    if(S.tab==='new'){const d=S.draft;
+      c=`${m}<div class="card"><h2>Test maʼlumoti</h2><label>Test nomi</label><input value="${esc(d.title)}" oninput="S.draft.title=this.value">
+      <label>Standart vaqt (soniya)</label><input type="number" min="5" value="${d.time}" oninput="S.draft.time=+this.value||20"></div>
+      <div class="card"><h2>📄 Fayldan avtomatik savol tuzish</h2><p class="mut">Word (.docx), .txt, .md, .csv yoki .html faylni yuklang.</p>
+      <input type="file" accept=".docx,.txt,.md,.csv,.html" onchange="readFile(this.files[0])">
+      ${S.txt?`<p>Matnda taxminan <b>${sentences(S.txt).length}</b> ta savol tuzish mumkin. <b>Nechta savol tuzay?</b></p><div class="row"><input id="cnt" type="number" min="1" value="${Math.min(10,sentences(S.txt).length)}"><button class="b" onclick="gen()">Savollarni tuzish</button></div>`:''}</div>
+      <div class="card"><h2>✍️ Qoʻlda savol qoʻshish</h2><label>Savol</label><textarea id="mq" rows="2"></textarea>
+      ${[0,1,2,3].map(i=>`<input id="o${i}" placeholder="Variant ${'ABCD'[i]}">`).join('')}
+      <div class="row"><div><label>Toʻgʻri javob</label><select id="mc"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></div>
+      <div><label>Vaqt (soniya)</label><input id="mt" type="number" min="5" value="${d.time}"></div><button class="b" onclick="addQ()">Qoʻshish</button></div></div>
+      <div class="card"><h2>Savollar (${d.qs.length})</h2>${d.qs.map((q,i)=>`<div class="q"><b>${i+1}.</b> ${esc(q.q)} <span class="pill">${q.t}s</span><br>${q.opts.map((o,k)=>k===q.a?`<span class="a">✔ ${esc(o)}</span>`:esc(o)).join(' • ')}<br><button class="b g s" onclick="delQ(${i})">Oʻchirish</button></div>`).join('')||'<p class="mut">Savollar yoʻq.</p>'}
+      <button class="b" onclick="saveTest()">Testni saqlash</button></div>`;
+    }else if(S.tab==='tests')c=`${m}<div class="card"><h2>Testlar</h2>${db.tests.map(t=>`<div class="q"><b>${esc(t.title)}</b> — ${t.qs.length} savol<br>Talabalar kodi: <span class="pill">${t.code}</span> <button class="b g s" onclick="delTest(${t.id})">Oʻchirish</button></div>`).join('')||'<p class="mut">Testlar yoʻq.</p>'}</div>`;
+    else if(S.tab==='rank'){if(!S.bt&&db.tests.length)S.bt=db.tests[0].id;
+      c=`<div class="card"><h2>Reyting</h2>${db.tests.length?`<select onchange="S.bt=this.value;render()">${db.tests.map(t=>`<option value="${t.id}" ${t.id==S.bt?'selected':''}>${esc(t.title)}</option>`).join('')}</select>${board(S.bt)}`:'<p class="mut">Testlar yoʻq.</p>'}</div>`}
+    else if(S.tab==='hist')c=`<div class="card"><h2>Bellashuv tarixi</h2>${db.results.length?`<div class="tw"><table><tr><th>Sana</th><th>Test</th><th>Ism Familiya</th><th>Guruh</th><th>Natija</th><th>Ball</th></tr>${db.results.slice().reverse().map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.title)}</td><td>${esc(r.name+' '+r.surname)}</td><td>${esc(r.group)}</td><td>${r.ok}/${r.total}</td><td><b>${r.pts}</b></td></tr>`).join('')}</table></div><br><button class="b g" onclick="if(confirm('Tarix tozalansinmi?')){db.results=[];save();render()}">Tarixni tozalash</button>`:'<p class="mut">Tarix boʻsh.</p>'}</div>`;
+    else c=`${m}<div class="card"><h2>Login va parolni oʻzgartirish</h2><label>Login</label><input id="nu" value="${esc(db.teacher.u)}"><label>Yangi parol</label><input id="np" type="password">
+      <button class="b" onclick="if($('#nu').value&&$('#np').value){db.teacher={u:$('#nu').value,p:$('#np').value};save();S.msg='Saqlandi';render()}">Saqlash</button></div>`;
+    A.innerHTML=`<div class="tabs">${tabs.map(t=>`<div class="tab ${S.tab===t[0]?'on':''}" onclick="S.tab='${t[0]}';S.msg='';render()">${t[1]}</div>`).join('')}<div class="tab" onclick="go('home')">Chiqish</div></div>${c}`;
+  }
+}
+render();
+</script>
+</body>
+</html>
